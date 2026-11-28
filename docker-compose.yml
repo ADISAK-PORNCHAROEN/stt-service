@@ -1,8 +1,14 @@
 x-stt-service: &stt-service
   image: "${COMPOSE_PROJECT_NAME}-runtime:local"
   pull_policy: never
-  env_file:
-    - .env.production
+  environment:
+    STT_DATA_DIR: "${STT_DATA_DIR:-/data}"
+    STT_MODEL: "${STT_MODEL:-turbo}"
+    STT_DEVICE: "${STT_DEVICE:-cpu}"
+    STT_COMPUTE_TYPE: "${STT_COMPUTE_TYPE:-int8}"
+    STT_CPU_THREADS: "${STT_CPU_THREADS:-4}"
+    STT_TRUSTED_HOSTS: "${STT_TRUSTED_HOSTS:-127.0.0.1,localhost,testserver,homeserver}"
+    PYTHONUTF8: "${PYTHONUTF8:-1}"
   volumes:
     - type: bind
       source: "${HOST_DATA_DIR:?Set HOST_DATA_DIR in .env.production}"

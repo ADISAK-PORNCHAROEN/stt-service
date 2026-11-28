@@ -119,6 +119,14 @@ test -e .env.production || (umask 077 && cp .env.production.example .env.product
 สำหรับ data directory ใหม่ ให้สร้างด้วย UID และ GID `10001` ซึ่งเป็นผู้ใช้ของทั้งสอง container.
 ใช้ path เดียวกับ `HOST_DATA_DIR`. หากใช้ directory เดิม ให้ตรวจว่าผู้ใช้นี้เขียนได้ก่อนเริ่ม.
 
+### ใช้ Portainer Stack
+
+Compose ไม่อ้าง `env_file` ที่เป็นไฟล์ local; ค่าต่าง ๆ ถูกอ่านจาก `${...}` แล้วส่งให้ service ผ่าน `environment`.
+ถ้า Stack สร้างจาก Git ไฟล์ `.env.production` ที่ถูก ignore จะไม่อยู่ใน checkout ของ Portainer.
+ก่อน deploy หรือ redeploy ให้เปิดส่วน Environment variables ในหน้า Stack แล้วใช้ **Load variables from .env file**
+เพื่อโหลด `.env.production` จากเครื่องของคุณ หรือกรอกค่าทีละตัว. ห้ามเพิ่มไฟล์ production นี้เข้า Git.
+ดู [ขั้นตอนสร้าง Portainer Stack](https://docs.portainer.io/user/docker/stacks/add).
+
 ```sh
 sudo install -d -m 0700 -o 10001 -g 10001 /srv/stt-data
 docker network inspect postgres_archon_postgres_network >/dev/null
