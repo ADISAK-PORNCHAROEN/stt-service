@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="STT_", extra="ignore", frozen=True)
 
     data_dir: Path = Path("D:/ai-stt") if os.name == "nt" else Path.home() / ".local/share/ai-stt"
+    trusted_hosts: str = "127.0.0.1,localhost,testserver"
     model: str = "turbo"
     cpu_threads: int = Field(default=4, ge=1, le=64)
     beam_size: int = Field(default=5, ge=1, le=10)
@@ -71,6 +72,13 @@ class Settings(BaseSettings):
     @property
     def database(self) -> Path:
         return self.data_dir / "jobs.sqlite3"
+
+    @property
+    def trusted_host_list(self) -> list[str]:
+        hosts = [host.strip() for host in self.trusted_hosts.split(",")]
+        if not hosts or any(not host or "*" in host for host in hosts):
+            raise ValueError("STT_TRUSTED_HOSTS must contain explicit host names, not a wildcard")
+        return list(dict.fromkeys(hosts))
 
     def prepare(self) -> None:
         self.jobs_dir.mkdir(parents=True, exist_ok=True)

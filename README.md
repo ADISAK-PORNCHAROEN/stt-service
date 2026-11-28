@@ -100,6 +100,52 @@ API restart ไม่แตะงานที่กำลังทำ หาก 
 `failed / interrupted` ส่วนงานรอคงอยู่ ไม่มี retry อัตโนมัติ ให้ส่งไฟล์ใหม่เอง
 หยุด terminal ด้วย Ctrl+C; รหัสออก 130 หมายถึงผู้ใช้ขัดจังหวะ
 
+## รัน API บน home server ด้วย Docker Compose
+
+ใช้ Linux และ Docker Compose v2. Compose เริ่ม API กับ worker แยกกันจาก image เดียว,
+ผูก host port `8002` กับ container port `8000` บนทุก interface และใช้ Whisper Turbo บน CPU INT8.
+API ต่อกับ external Docker network ที่ระบุใน `DOCKER_NETWORK`; network นี้ต้องสร้างไว้ก่อน.
+worker ใช้ bridge network ของ Compose แยกต่างหาก เพราะแชร์ data directory กับ API และไม่ต้องเรียก API ผ่าน network.
+บริการนี้เก็บงานใน SQLite; การต่อ network ไม่ได้เปิดใช้งาน PostgreSQL.
+
+บน server ให้สร้าง `.env.production` จากตัวอย่างเมื่อยังไม่มีไฟล์:
+
+```sh
+test -e .env.production || (umask 077 && cp .env.production.example .env.production)
+```
+
+ตรวจและแก้ `HOST_DATA_DIR`
+ให้เป็น path แบบเต็มบนดิสก์ server นอก checkout ก่อนเริ่ม. คง `STT_DATA_DIR=/data` ให้ตรงกับจุด mount ใน container.
+สำหรับ data directory ใหม่ ให้สร้างด้วย UID และ GID `10001` ซึ่งเป็นผู้ใช้ของทั้งสอง container.
+ใช้ path เดียวกับ `HOST_DATA_DIR`. หากใช้ directory เดิม ให้ตรวจว่าผู้ใช้นี้เขียนได้ก่อนเริ่ม.
+
+```sh
+sudo install -d -m 0700 -o 10001 -g 10001 /srv/stt-data
+docker network inspect postgres_archon_postgres_network >/dev/null
+docker compose --env-file .env.production config --quiet
+docker compose --env-file .env.production build api
+docker compose --env-file .env.production up -d
+docker compose --env-file .env.production ps
+curl -fsS http://127.0.0.1:8002/openapi.json >/dev/null
+curl -i http://127.0.0.1:8002/health
+```
+
+`/openapi.json` คืน `200` เมื่อ API เริ่มตอบ. `/health` คืน `503` ระหว่างที่ worker โหลดโมเดล
+และคืน `200` เมื่อโมเดลพร้อมและ heartbeat ยังสด. ครั้งแรก worker ดาวน์โหลด Turbo จาก Hugging Face
+ลง `cache/huggingface` ใน data directory. ถ้าโหลดไม่สำเร็จ ให้ดู log แล้ว restart worker หลังแก้สาเหตุ.
+
+```sh
+docker compose --env-file .env.production logs --tail 100 worker
+docker compose --env-file .env.production restart worker
+```
+
+API ไม่มีระบบยืนยันตัวตน และ host port bind กับ `0.0.0.0` ทำให้เข้าถึงได้ผ่านทุก interface ของ server.
+จำกัดการเข้าถึงด้วย firewall/VLAN ที่เชื่อถือได้. API ตรวจ Host header ผ่าน `STT_TRUSTED_HOSTS`
+ซึ่งเป็นรายการคั่นด้วย comma. ค่าเริ่มต้นใน `.env.production` รวม `homeserver`; เปลี่ยนหรือเพิ่มชื่อ DNS/IP
+ที่ client ใช้เรียกจริง. ไม่รองรับ wildcard `*` เพื่อคงการตรวจ Host แบบระบุชื่อ.
+เมื่อหยุดด้วย `docker compose --env-file .env.production down` ฐานข้อมูล uploads ผลถอดเสียง และ cache
+ยังอยู่ที่ `HOST_DATA_DIR` ตามนโยบาย retention ของบริการ.
+
 ## Storage และ retention
 
 ```text
