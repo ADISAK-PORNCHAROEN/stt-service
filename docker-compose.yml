@@ -1,0 +1,51 @@
+x-stt-service: &stt-service
+  image: "${COMPOSE_PROJECT_NAME}-runtime:local"
+  pull_policy: never
+  env_file:
+    - .env.production
+  volumes:
+    - type: bind
+      source: "${HOST_DATA_DIR:?Set HOST_DATA_DIR in .env.production}"
+      target: /data
+      bind:
+        create_host_path: false
+  init: true
+  restart: unless-stopped
+  labels:
+    com.centurylinklabs.watchtower.enable: "false"
+
+services:
+  api:
+    <<: *stt-service
+    build: .
+    ports:
+      - "0.0.0.0:${HOST_PORT:-8002}:8000"
+    networks:
+      - shared
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=2).close()"
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    <<: *stt-service
+    command: ["stt", "worker"]
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - worker
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+
+networks:
+  shared:
+    name: "${DOCKER_NETWORK:?Set DOCKER_NETWORK in .env.production}"
+    external: true
+  worker: {}

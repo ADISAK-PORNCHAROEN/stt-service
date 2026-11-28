@@ -55,9 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     repository = SQLiteJobRepository(settings)
     service = JobService(repository, settings)
     app = STTServiceApp(title="Local STT Jobs", version="0.1.0")
-    app.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
-    )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_host_list)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:

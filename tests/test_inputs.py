@@ -241,6 +241,24 @@ def test_host_and_origin_guards_apply_to_uploads(settings, wav_bytes, headers, e
     assert len(list(settings.jobs_dir.iterdir())) == (1 if expected == 202 else 0)
 
 
+def test_configured_trusted_host_accepts_home_server_name(settings, wav_bytes):
+    configured = settings.model_copy(
+        update={"trusted_hosts": "127.0.0.1,localhost,testserver,homeserver"}
+    )
+    headers = {"host": "homeserver:8002", "origin": "http://homeserver:8002"}
+    with TestClient(create_app(configured)) as client:
+        response = client.post(
+            "/jobs", files={"file": ("audio.wav", wav_bytes, "audio/wav")}, headers=headers
+        )
+    assert response.status_code == 202, response.text
+
+
+def test_configured_trusted_hosts_reject_wildcard(settings):
+    configured = settings.model_copy(update={"trusted_hosts": "127.0.0.1,*"})
+    with pytest.raises(ValueError, match="explicit host names"):
+        assert configured.trusted_host_list
+
+
 @pytest.mark.parametrize("case", ["corrupt", "unsupported", "no_audio", "bytes", "duration"])
 def test_cli_rejects_invalid_media_before_loading_engine(
     settings, wav_bytes, video_only_mp4, tmp_path, monkeypatch, capsys, case

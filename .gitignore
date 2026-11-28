@@ -11,6 +11,7 @@ node_modules/
 *.egg-info/
 .env
 .env.*
+!.env.production.example
 !.env.example
 !.env.local.example
 *.mp4
