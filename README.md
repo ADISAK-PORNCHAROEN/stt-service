@@ -116,8 +116,8 @@ test -e .env.production || (umask 077 && cp .env.production.example .env.product
 
 ตรวจและแก้ `HOST_DATA_DIR`
 ให้เป็น path แบบเต็มบนดิสก์ server นอก checkout ก่อนเริ่ม. คง `STT_DATA_DIR=/data` ให้ตรงกับจุด mount ใน container.
-สำหรับ data directory ใหม่ ให้สร้างด้วย UID และ GID `10001` ซึ่งเป็นผู้ใช้ของทั้งสอง container.
-ใช้ path เดียวกับ `HOST_DATA_DIR`. หากใช้ directory เดิม ให้ตรวจว่าผู้ใช้นี้เขียนได้ก่อนเริ่ม.
+สำหรับ data directory ใหม่ ให้สร้างแล้วกำหนด numeric UID/GID `10001` ซึ่งเป็นผู้ใช้ของทั้งสอง container.
+host ไม่จำเป็นต้องมี user/group ชื่อนี้. ใช้ path เดียวกับ `HOST_DATA_DIR`; หากใช้ directory เดิมให้ตรวจสิทธิ์ก่อนเริ่ม.
 
 ### ใช้ Portainer Stack
 
@@ -128,7 +128,9 @@ Compose ไม่อ้าง `env_file` ที่เป็นไฟล์ local
 ดู [ขั้นตอนสร้าง Portainer Stack](https://docs.portainer.io/user/docker/stacks/add).
 
 ```sh
-sudo install -d -m 0700 -o 10001 -g 10001 /srv/stt-data
+sudo mkdir -p /srv/stt-data
+sudo chown +10001:+10001 /srv/stt-data
+sudo chmod 0700 /srv/stt-data
 docker network inspect postgres_archon_postgres_network >/dev/null
 docker compose --env-file .env.production config --quiet
 docker compose --env-file .env.production build api
