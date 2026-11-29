@@ -6,6 +6,14 @@ class JobExpired(JobNotFound):
     pass
 
 
+class JobNotTerminal(RuntimeError):
+    pass
+
+
+class JobDeletionFailed(RuntimeError):
+    pass
+
+
 class JobQueueFull(ValueError):
     pass
 

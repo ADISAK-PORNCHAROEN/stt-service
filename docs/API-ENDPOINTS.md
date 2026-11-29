@@ -49,6 +49,12 @@ API ตอบกลับทันทีหลังสร้างงาน Wor
 
 API ตอบ `404 Not Found` เมื่องานไม่มีอยู่หรือหมดอายุ
 
+### `DELETE /jobs/{job_id}`
+
+ต้องส่ง `Authorization: Bearer <STT_DELETE_TOKEN>` โดยตั้ง `STT_DELETE_TOKEN` เป็นค่า random ลับที่ยาวอย่างน้อย 32 ตัวอักษรใน `.env.local` หากไม่ตั้งค่า การลบจะถูกปิดและตอบ `503 Service Unavailable`; หาก token หายไปหรือไม่ถูกต้องจะตอบ `401 Unauthorized`
+
+ลบงานที่มีสถานะ `succeeded` หรือ `failed` พร้อมไฟล์ที่ API จัดการ และตอบ `204 No Content` งานที่ยังเป็น `queued` หรือ `running` และงานที่มีการดาวน์โหลดผลอยู่จะตอบ `409 Conflict` งานที่ไม่มีอยู่หรือหมดอายุจะตอบ `404 Not Found` หากลบไฟล์ไม่สำเร็จ API ตอบ `503 Service Unavailable` และเก็บระเบียนงานไว้เพื่อให้ลองใหม่ได้
+
 ### `GET /jobs/{job_id}/result`
 
 ดาวน์โหลดผลได้เมื่องานมีสถานะ `succeeded` ระบุ query parameter `format` เพื่อเลือกรูปแบบ ค่าเริ่มต้นคือ `json`
@@ -122,6 +128,6 @@ JSON เป็นผลหลัก ส่วน TXT และ SRT สร้า�
 
 API นี้ไม่มีระบบ authentication และรับการเชื่อมต่อผ่าน loopback เท่านั้น Middleware ปฏิเสธ Origin ข้าม host จึงไม่รองรับ client จากเว็บคนละ origin
 
-แผนผังคำขอหลักคือ client ส่งไฟล์ผ่าน `POST /jobs`, ใช้ `GET /jobs/{job_id}` ตรวจความคืบหน้า แล้วดาวน์โหลดผลผ่าน `GET /jobs/{job_id}/result` เมื่อสถานะเป็น `succeeded`
+แผนผังคำขอหลักคือ client ส่งไฟล์ผ่าน `POST /jobs`, ใช้ `GET /jobs/{job_id}` ตรวจความคืบหน้า ดาวน์โหลดผลผ่าน `GET /jobs/{job_id}/result` เมื่อสถานะเป็น `succeeded` และลบงานที่จบแล้วได้ด้วย `DELETE /jobs/{job_id}`
 
 รายละเอียดสัญญา HTTP ที่ยอมรับอยู่ใน [เอกสาร HTTP API หลัก](API.md) ส่วน route, controller และ DTO จริงอยู่ใน `src/stt_services/api/routes/`, `src/stt_services/api/controllers/` และ `src/stt_services/api/dto/`

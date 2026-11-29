@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SUPPORTED_JOB_MODELS = frozenset({"turbo", "large-v3"})
@@ -17,6 +17,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("D:/ai-stt") if os.name == "nt" else Path.home() / ".local/share/ai-stt"
     trusted_hosts: str = "127.0.0.1,localhost,testserver"
+    delete_token: SecretStr | None = None
     model: str = "turbo"
     cpu_threads: int = Field(default=4, ge=1, le=64)
     beam_size: int = Field(default=5, ge=1, le=10)

@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -34,9 +35,12 @@ class STTServiceApp(FastAPI):
         return openapi_schema
 
 
-def error_response(status: int, message: str) -> JSONResponse:
+def error_response(
+    status: int, message: str, headers: Mapping[str, str] | None = None
+) -> JSONResponse:
     code = {
         400: "invalid_request",
+        401: "unauthorized",
         403: "forbidden_origin",
         404: "not_found",
         409: "result_unavailable",
@@ -44,9 +48,12 @@ def error_response(status: int, message: str) -> JSONResponse:
         415: "unsupported_format",
         422: "invalid_input",
         429: "queue_full",
+        503: "service_unavailable",
     }.get(status, "internal_error")
     return JSONResponse(
-        {"detail": message, "error": {"code": code, "message": message}}, status_code=status
+        {"detail": message, "error": {"code": code, "message": message}},
+        status_code=status,
+        headers=headers,
     )
 
 
@@ -59,7 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        return error_response(exc.status_code, str(exc.detail))
+        return error_response(exc.status_code, str(exc.detail), exc.headers)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:

@@ -1,5 +1,6 @@
 import hashlib
 import os
+import re
 import shutil
 import sqlite3
 import time
@@ -10,7 +11,13 @@ from pathlib import Path
 
 from filelock import FileLock, Timeout
 
-from stt_services.application.job_errors import JobQueueFull
+from stt_services.application.job_errors import (
+    JobDeletionFailed,
+    JobNotFound,
+    JobNotTerminal,
+    JobQueueFull,
+    ResultBusy,
+)
 from stt_services.application.job_policy import DAY, terminal_retention
 from stt_services.application.job_repository import Lease
 from stt_services.config import Settings
@@ -96,6 +103,33 @@ class SQLiteJobRepository:
         with self.connect() as db:
             row = db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
         return self._job(row) if row else None
+
+    def delete_terminal(self, job_id: str) -> None:
+        if re.fullmatch(r"[0-9a-f]{32}", job_id) is None:
+            raise JobNotFound
+        lease = self.try_acquire_lease(job_id)
+        if lease is None:
+            raise ResultBusy("Job data is in use; retry shortly")
+        try:
+            with self.connect() as db:
+                row = db.execute("SELECT status FROM jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise JobNotFound
+            if row["status"] not in (JobStatus.SUCCEEDED.value, JobStatus.FAILED.value):
+                raise JobNotTerminal("Only terminal jobs can be deleted")
+
+            try:
+                self._remove(self.settings.jobs_dir / job_id)
+            except OSError as exc:
+                raise JobDeletionFailed("Job data could not be removed; retry shortly") from exc
+
+            with self.connect() as db:
+                db.execute(
+                    "DELETE FROM jobs WHERE id=? AND status IN ('succeeded','failed')",
+                    (job_id,),
+                )
+        finally:
+            lease.release()
 
     def claim(self) -> Job | None:
         with self.connect() as db:

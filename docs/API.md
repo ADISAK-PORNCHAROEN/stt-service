@@ -8,6 +8,7 @@ The local service is a loopback FastAPI application. `src/stt_services/api/app.p
 | --- | --- |
 | `POST /jobs` | Accept one multipart `file` and optional `model` (`turbo` or `large-v3`); omitted model snapshots `STT_MODEL`. Return `202` with `job_id` and `status=queued`. |
 | `GET /jobs/{job_id}` | Return lifecycle status, selected model, progress, timestamps, and safe error fields for a valid, retained job identifier. |
+| `DELETE /jobs/{job_id}` | Requires `Authorization: Bearer <STT_DELETE_TOKEN>`. Delete a succeeded or failed job and its API-managed files. Return `204`; return `401` for missing/invalid credentials, `409` for queued/running jobs or active data leases, `404` for unknown/expired jobs, and `503` when deletion is unconfigured or file removal fails so the request can be retried. |
 | `GET /jobs/{job_id}/result?format=json|txt|srt|original-json` | Return an artifact only after success. JSON/TXT/SRT use the latest saved transcript; `original-json` returns the immutable ASR result. |
 | `PUT /jobs/{job_id}/transcript` | Replace text for the complete set of segment IDs on a succeeded job; timing and segment structure remain unchanged. |
 | `GET /health` | Report API and worker/model readiness and the configured default model; a missing, loading, stopped, or stale worker produces unavailable readiness. |
