@@ -1,7 +1,7 @@
 x-stt-service: &stt-service
   image: "${COMPOSE_PROJECT_NAME}-runtime:local"
   pull_policy: never
-  environment:
+  environment: &stt-environment
     STT_DATA_DIR: "${STT_DATA_DIR:-/data}"
     STT_MODEL: "${STT_MODEL:-turbo}"
     STT_DEVICE: "${STT_DEVICE:-cpu}"
@@ -24,6 +24,9 @@ services:
   api:
     <<: *stt-service
     build: .
+    environment:
+      <<: *stt-environment
+      STT_DELETE_TOKEN: "${STT_DELETE_TOKEN:-}"
     ports:
       - "0.0.0.0:${HOST_PORT:-8002}:8000"
     networks:
