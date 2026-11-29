@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import FileResponse
 
 from stt_services.api.controllers.jobs_controller import JobsController
@@ -44,6 +44,11 @@ def create_jobs_router(controller: JobsController) -> APIRouter:
     @router.get("/jobs/{job_id}", response_model=JobStatusDTO)
     def status(job_id: str) -> JobStatusDTO:
         return controller.status(job_id)
+
+    @router.delete("/jobs/{job_id}", status_code=204)
+    async def delete(job_id: str, request: Request) -> Response:
+        await controller.delete(job_id, request.headers.get("authorization"))
+        return Response(status_code=204)
 
     @router.get("/jobs/{job_id}/result", response_class=FileResponse)
     def result(

@@ -60,6 +60,11 @@ profile ทดลองนี้ลดอักขระเพี้ยนแล
 
 เปิดสอง terminal โดยใช้ environment variables เดียวกัน:
 
+หากต้องการเปิด `DELETE /jobs/{job_id}` ให้ตั้ง `STT_DELETE_TOKEN` ใน `.env.local`
+เป็น token แบบสุ่มที่ยาวอย่างน้อย 32 ตัวอักษร API ต้องเริ่มใหม่หลังตั้งค่า และคำขอลบต้องส่ง
+`Authorization: Bearer <token>` หากไม่ตั้งค่าหรือ token สั้นเกินไป การลบจะถูกปิด (`503`)
+เส้นทาง API อื่นยังไม่ต้องยืนยันตัวตนและบริการต้อง bind อยู่ที่ loopback เท่านั้น
+
 ```powershell
 # Terminal 1: API bind เฉพาะ 127.0.0.1
 uv run --env-file .env.local stt serve --port 8000

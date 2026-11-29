@@ -1,3 +1,5 @@
+import hmac
+
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import ValidationError
@@ -10,8 +12,10 @@ from stt_services.api.dto.transcript_dto import TranscriptSavedDTO, TranscriptUp
 from stt_services.application.job_errors import (
     InvalidModel,
     InvalidTranscript,
+    JobDeletionFailed,
     JobExpired,
     JobNotFound,
+    JobNotTerminal,
     JobQueueFull,
     ResultMissing,
     ResultUnavailable,
@@ -119,6 +123,38 @@ class JobsController:
             raise HTTPException(404, "Job expired") from exc
         except JobNotFound as exc:
             raise HTTPException(404, "Job not found") from exc
+
+    async def delete(self, job_id: str, authorization: str | None) -> None:
+        configured_token = self.settings.delete_token
+        expected_token = configured_token.get_secret_value() if configured_token else ""
+        if len(expected_token) < 32:
+            raise HTTPException(503, "Job deletion is not configured")
+
+        credentials = authorization.split() if authorization else []
+        supplied_token = credentials[1] if len(credentials) == 2 else ""
+        if (
+            len(credentials) != 2
+            or credentials[0].lower() != "bearer"
+            or not hmac.compare_digest(
+                supplied_token.encode("utf-8"), expected_token.encode("utf-8")
+            )
+        ):
+            raise HTTPException(
+                401,
+                "A valid bearer token is required",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        try:
+            await run_in_threadpool(self.service.delete_job, job_id)
+        except JobExpired as exc:
+            raise HTTPException(404, "Job expired") from exc
+        except JobNotFound as exc:
+            raise HTTPException(404, "Job not found") from exc
+        except (JobNotTerminal, ResultUnavailable) as exc:
+            raise HTTPException(409, "Job cannot be deleted while in use or active") from exc
+        except JobDeletionFailed as exc:
+            raise HTTPException(503, "Job data could not be removed; retry shortly") from exc
 
     def result(self, job_id: str, format: ResultFormat) -> DownloadResponse:
         try:

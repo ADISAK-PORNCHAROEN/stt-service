@@ -11,6 +11,7 @@ from stt_services.application.job_errors import (
     InvalidModel,
     JobExpired,
     JobNotFound,
+    JobNotTerminal,
     ResultBusy,
     ResultMissing,
     ResultUnavailable,
@@ -77,6 +78,14 @@ class JobService:
         ):
             raise JobExpired
         return job
+
+    def delete_job(self, job_id: str) -> None:
+        if len(job_id) != 32 or any(character not in JOB_ID_PATTERN for character in job_id):
+            raise JobNotFound
+        job = self.get_job(job_id)
+        if job.status not in (JobStatus.SUCCEEDED, JobStatus.FAILED):
+            raise JobNotTerminal("Only terminal jobs can be deleted")
+        self.repository.delete_terminal(job_id)
 
     def health(self) -> WorkerHealth:
         state = self.repository.worker_state()

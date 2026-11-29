@@ -29,6 +29,7 @@ def wav_bytes():
 def settings(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_HOME", str(tmp_path / "cache"))
     monkeypatch.setenv("STT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.delenv("STT_DELETE_TOKEN", raising=False)
     return Settings(data_dir=tmp_path / "data")
 
 

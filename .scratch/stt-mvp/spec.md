@@ -64,6 +64,7 @@ The pipeline creates sibling staging on the destination filesystem and writes `t
 | --- | --- |
 | `POST /jobs` | Exactly one multipart `file`; `202` with `{"job_id":"<id>","status":"queued"}` after validated input and durable queued record. |
 | `GET /jobs/{job_id}` | `200` with `id`, `status`, `progress_percent`, `created_at`, `started_at`, `finished_at`, `updated_at`, `error`, and `error_message`. Times are UTC epoch seconds, absent lifecycle times are null. `updated_at` is derived from finish/start/create in that order and does not track progress updates. |
+| `DELETE /jobs/{job_id}` | Requires a configured `STT_DELETE_TOKEN` of at least 32 characters in `Authorization: Bearer ...`; missing/invalid credentials return `401`, while missing/weak configuration disables deletion with `503`. Delete succeeded/failed jobs and API-managed files with `204`. Queued/running jobs or active data leases return `409`; unknown/expired jobs return `404`; filesystem removal failures return `503` and retain the row for retry. |
 | `GET /jobs/{job_id}/result?format=json\|txt\|srt` | JSON default; `200` completed artifact with JSON, plain-text, or SubRip media type, preserving UTF-8. |
 | `GET /health` | `ready`, `api`, `worker`, `model_ready`, `heartbeat_at`, and `heartbeat_age_seconds`; `200` only when worker/model readiness is fresh, otherwise `503`. |
 
@@ -79,6 +80,9 @@ Errors use `{"detail":"<message>","error":{"code":"<code>","message":"<message>"
 | Disallowed Origin | 403 | `forbidden_origin` |
 | Unknown/expired job or unavailable artifact | 404 | `not_found` |
 | Nonsucceeded result or busy result lease | 409 | `result_unavailable` |
+| Active job deletion or busy job data lease | 409 | `result_unavailable` |
+| Missing/invalid DELETE bearer token | 401 | `unauthorized` |
+| Managed job file removal failure | 503 | `service_unavailable` |
 | File/request exceeds size limit | 413 | `file_too_large` |
 | Unsupported extension | 415 | `unsupported_format` |
 | Empty/corrupt/audio-free/overlong/over-fragmented input or invalid request parameter/format | 422 | `invalid_input` |
