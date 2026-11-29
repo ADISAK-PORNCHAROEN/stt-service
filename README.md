@@ -131,6 +131,9 @@ Compose ไม่อ้าง `env_file` ที่เป็นไฟล์ local
 ก่อน deploy หรือ redeploy ให้เปิดส่วน Environment variables ในหน้า Stack แล้วใช้ **Load variables from .env file**
 เพื่อโหลด `.env.production` จากเครื่องของคุณ หรือกรอกค่าทีละตัว. ห้ามเพิ่มไฟล์ production นี้เข้า Git.
 ดู [ขั้นตอนสร้าง Portainer Stack](https://docs.portainer.io/user/docker/stacks/add).
+หากต้องการลบงาน ให้กำหนด `STT_DELETE_TOKEN` เป็นค่าสุ่มอย่างน้อย 32 ตัวอักษรในไฟล์
+`.env.production` หรือใน Portainer Stack environment และใช้ค่าเดียวกันใน client ที่เรียก DELETE.
+Compose ส่ง token ให้ container `api` เท่านั้น; ถ้าเว้นว่าง API จะปิดการลบ.
 
 ```sh
 sudo mkdir -p /srv/stt-data
